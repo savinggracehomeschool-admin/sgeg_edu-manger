@@ -1,0 +1,77 @@
+{
+  "name": "CanvasSubmissionsCache",
+  "type": "object",
+  "properties": {
+    "submission_id": {
+      "type": "string",
+      "description": "Unique submission ID"
+    },
+    "course_id": {
+      "type": "string",
+      "description": "Canvas course ID"
+    },
+    "student_id": {
+      "type": "string",
+      "description": "Canvas student ID"
+    },
+    "student_name": {
+      "type": "string"
+    },
+    "assignment_id": {
+      "type": "string",
+      "description": "Canvas assignment ID"
+    },
+    "assignment_title": {
+      "type": "string"
+    },
+    "course_name": {
+      "type": "string"
+    },
+    "curriculum": {
+      "type": "string"
+    },
+    "phase": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "missing",
+        "late",
+        "ungraded"
+      ],
+      "description": "Assignment status"
+    },
+    "canvas_updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Canvas submission last updated timestamp"
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "submitted_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "score": {
+      "type": "number"
+    },
+    "points_possible": {
+      "type": "number"
+    },
+    "quiz_id": {
+      "type": "string",
+      "description": "Canvas quiz ID if this assignment is a quiz"
+    },
+    "canvas_url": {
+      "type": "string",
+      "description": "Direct Canvas URL for this assignment/quiz for the specific student"
+    }
+  },
+  "required": [
+    "submission_id",
+    "course_id"
+  ]
+}

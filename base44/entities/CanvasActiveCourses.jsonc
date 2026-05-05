@@ -1,0 +1,50 @@
+{
+  "name": "CanvasActiveCourses",
+  "type": "object",
+  "properties": {
+    "course_id": {
+      "type": "string",
+      "description": "Canvas course ID"
+    },
+    "course_name": {
+      "type": "string",
+      "description": "Course name"
+    },
+    "term_id": {
+      "type": "string",
+      "description": "Canvas term ID"
+    },
+    "sub_account_id": {
+      "type": "string",
+      "description": "Canvas sub-account ID this course lives under"
+    },
+    "last_synced_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When submissions were last fetched for this course"
+    },
+    "sync_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "syncing",
+        "synced",
+        "failed"
+      ],
+      "default": "pending",
+      "description": "Current sync status of this course"
+    },
+    "last_sync_error": {
+      "type": "string",
+      "description": "Last error message if sync failed"
+    },
+    "submission_count": {
+      "type": "number",
+      "description": "Number of submissions synced for this course",
+      "default": 0
+    }
+  },
+  "required": [
+    "course_id"
+  ]
+}

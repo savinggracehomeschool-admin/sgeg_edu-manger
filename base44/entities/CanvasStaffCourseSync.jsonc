@@ -1,0 +1,125 @@
+{
+  "name": "CanvasStaffCourseSync",
+  "type": "object",
+  "properties": {
+    "sync_key": {
+      "type": "string",
+      "description": "Unique key: {staff_id}-{course_id}"
+    },
+    "staff_id": {
+      "type": "string",
+      "description": "Canvas user ID of the staff member"
+    },
+    "staff_name": {
+      "type": "string"
+    },
+    "staff_email": {
+      "type": "string"
+    },
+    "staff_avatar_url": {
+      "type": "string"
+    },
+    "course_id": {
+      "type": "string",
+      "description": "Canvas course ID"
+    },
+    "course_title": {
+      "type": "string"
+    },
+    "course_code": {
+      "type": "string"
+    },
+    "course_html_url": {
+      "type": "string"
+    },
+    "sub_account_id": {
+      "type": "string"
+    },
+    "sub_account_name": {
+      "type": "string"
+    },
+    "parent_account_name": {
+      "type": "string"
+    },
+    "enrollment_type": {
+      "type": "string",
+      "enum": [
+        "TeacherEnrollment",
+        "DesignerEnrollment",
+        "TaEnrollment"
+      ]
+    },
+    "phase": {
+      "type": "string"
+    },
+    "curriculum": {
+      "type": "string"
+    },
+    "is_language": {
+      "type": "boolean",
+      "default": false
+    },
+    "is_foundation_phase": {
+      "type": "boolean",
+      "default": false
+    },
+    "total_modules": {
+      "type": "number",
+      "default": 0
+    },
+    "modules_with_content": {
+      "type": "number",
+      "default": 0
+    },
+    "total_assignments": {
+      "type": "number",
+      "default": 0
+    },
+    "total_quizzes": {
+      "type": "number",
+      "default": 0
+    },
+    "term_breakdown": {
+      "type": "string",
+      "description": "JSON: module count per term {1:N,2:N,3:N,4:N}"
+    },
+    "week_breakdown": {
+      "type": "string",
+      "description": "JSON: module count per week within each term {term:{week:count}}"
+    },
+    "block_error_count": {
+      "type": "number",
+      "default": 0
+    },
+    "has_errors": {
+      "type": "boolean",
+      "default": false
+    },
+    "course_data_url": {
+      "type": "string",
+      "description": "URL of uploaded JSON file containing full course analysis (modules, items, language blocks, recent changes)"
+    },
+    "sync_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "syncing",
+        "synced",
+        "failed"
+      ],
+      "default": "pending"
+    },
+    "last_sync_error": {
+      "type": "string"
+    },
+    "last_synced_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "sync_key",
+    "staff_id",
+    "course_id"
+  ]
+}

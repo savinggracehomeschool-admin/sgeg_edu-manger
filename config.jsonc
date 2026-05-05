@@ -1,0 +1,7 @@
+{
+  "id": "69df5d3ec79457be8c063fd2",
+  "name": "edusync-manager",
+  "site": {
+    "outputDirectory": "dist"
+  }
+}

@@ -1,0 +1,64 @@
+databases:
+  - name: edusync-db
+    databaseName: edusync
+    plan: free
+    region: oregon
+
+services:
+  # Express API + PostgreSQL backend
+  - type: web
+    name: edusync-api
+    runtime: node
+    rootDir: server
+    buildCommand: npm install && node migrate.js
+    startCommand: node index.js
+    plan: starter
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: edusync-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CANVAS_DOMAIN
+        sync: false
+      - key: CANVAS_API_TOKEN
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+
+  # React frontend
+  - type: web
+    name: edusync-frontend
+    runtime: static
+    buildCommand: npm install && npm run build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        value: https://edusync-api-7r1t.onrender.com
+
+  # Canvas sync — every 30 minutes
+  - type: cron
+    name: canvas-sync
+    runtime: node
+    rootDir: server
+    buildCommand: npm install
+    schedule: "*/30 * * * *"
+    startCommand: node scripts/sync.js
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: edusync-db
+          property: connectionString
+      - key: CANVAS_DOMAIN
+        sync: false
+      - key: CANVAS_API_TOKEN
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false

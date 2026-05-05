@@ -1,0 +1,57 @@
+{
+  "name": "Enrollment",
+  "type": "object",
+  "properties": {
+    "student_id": {
+      "type": "string",
+      "description": "Reference to student"
+    },
+    "course_id": {
+      "type": "string",
+      "description": "Reference to course"
+    },
+    "student_name": {
+      "type": "string",
+      "description": "Denormalized student name"
+    },
+    "course_title": {
+      "type": "string",
+      "description": "Denormalized course title"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "enrolled",
+        "in_progress",
+        "completed",
+        "dropped"
+      ],
+      "default": "enrolled"
+    },
+    "progress_percent": {
+      "type": "number",
+      "description": "Overall progress percentage 0-100",
+      "default": 0
+    },
+    "grade": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "F",
+        "N/A"
+      ],
+      "default": "N/A"
+    },
+    "enrolled_date": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "student_id",
+    "course_id"
+  ]
+}

@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>EduSync — Dashboard Mockup v2</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f2f5;color:#111827;min-height:100vh}
+
+/* ── SHELL ── */
+.shell{display:flex;min-height:100vh}
+.sidebar{width:200px;background:#0A2240;flex-shrink:0;position:fixed;top:0;left:0;height:100vh;display:flex;flex-direction:column}
+.main{margin-left:200px;flex:1;display:flex;flex-direction:column;min-height:100vh}
+
+/* ── SIDEBAR ── */
+.sb-brand{padding:18px 16px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+.sb-brand h2{color:#fff;font-size:13px;font-weight:700;letter-spacing:-.2px}
+.sb-brand p{color:rgba(255,255,255,.35);font-size:10px;margin-top:2px}
+.sb-section{padding:12px 8px 4px}
+.sb-label{color:rgba(255,255,255,.3);font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:0 8px 6px}
+.sb-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;color:rgba(255,255,255,.55);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;margin-bottom:1px}
+.sb-item:hover,.sb-item.on{background:rgba(255,255,255,.1);color:#fff}
+.sb-item.on{font-weight:600}
+.sb-dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.3);flex-shrink:0}
+.sb-item.on .sb-dot{background:#60a5fa}
+
+/* ── TOPBAR ── */
+.topbar{background:#fff;border-bottom:1px solid #e5e7eb;height:52px;display:flex;align-items:center;padding:0 24px;gap:12px;position:sticky;top:0;z-index:10}
+.tb-title{font-size:14px;font-weight:700;color:#0A2240}
+.tb-badge{font-size:11px;font-weight:600;background:#eff6ff;color:#1d4ed8;padding:3px 9px;border-radius:20px}
+.tb-spacer{flex:1}
+.btn-sync{background:#0A2240;color:#fff;border:none;padding:7px 14px;border-radius:9px;font-size:12px;font-weight:600;cursor:pointer}
+
+/* ── PAGE CONTENT ── */
+.page{display:none;padding:22px 24px}
+.page.on{display:block}
+
+/* ── ALERT STRIP ── */
+.alert{background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:11px 16px;display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.alert-icon{width:32px;height:32px;background:#fee2e2;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.alert-body{flex:1}
+.alert-body strong{display:block;font-size:12px;color:#991b1b;font-weight:700}
+.alert-body span{font-size:11px;color:#b91c1c}
+.alert-cta{font-size:11px;font-weight:700;color:#dc2626;background:#fff;border:1px solid #fca5a5;padding:5px 12px;border-radius:7px;cursor:pointer;white-space:nowrap}
+
+/* ═══════════════════════════════════════
+   PAGE 1 — OVERVIEW  (horizontal layout)
+═══════════════════════════════════════ */
+
+/* Two-column: term cards LEFT, staff RIGHT */
+.overview-body{display:grid;grid-template-columns:1fr 1.6fr;gap:18px;align-items:start}
+
+/* Term cards 2×2 */
+.term-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.term-card{background:#fff;border-radius:14px;border:1.5px solid #e5e7eb;padding:16px;cursor:pointer;transition:all .15s;position:relative}
+.term-card:hover{border-color:#93c5fd;box-shadow:0 4px 16px rgba(37,99,235,.08);transform:translateY(-1px)}
+.term-card.current{border-color:#2563eb;background:#eff6ff}
+.tc-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.tc-label{font-size:10px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.06em}
+.tc-badge{font-size:9px;font-weight:700;padding:2px 7px;border-radius:20px}
+.b-now{background:#dbeafe;color:#1d4ed8}
+.b-done{background:#d1fae5;color:#065f46}
+.b-behind{background:#fee2e2;color:#dc2626}
+.b-soon{background:#f3f4f6;color:#9ca3af}
+.tc-pct{font-size:28px;font-weight:800;line-height:1;margin-bottom:2px}
+.t1{color:#7c3aed}.t2{color:#2563eb}.t3{color:#0d9488}.t4{color:#d97706}
+.tc-sub{font-size:10px;color:#9ca3af;margin-bottom:10px}
+.tc-bar{height:4px;background:#f3f4f6;border-radius:99px;overflow:hidden}
+.tc-fill{height:100%;border-radius:99px}
+.tc-hint{font-size:9px;color:#93c5fd;font-weight:600;margin-top:6px;opacity:0;transition:opacity .15s}
+.term-card:hover .tc-hint{opacity:1}
+
+/* Stats row above term cards */
+.stats-row{display:flex;gap:10px;margin-bottom:12px}
+.stat-chip{flex:1;background:#fff;border:1.5px solid #e5e7eb;border-radius:11px;padding:10px 12px;display:flex;align-items:center;gap:10px}
+.stat-chip .ic{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.ic-blue{background:#dbeafe}.ic-teal{background:#ccfbf1}.ic-red{background:#fee2e2}
+.stat-chip .num{font-size:18px;font-weight:800;color:#0A2240;line-height:1}
+.stat-chip .lbl{font-size:9px;color:#9ca3af;font-weight:500;margin-top:1px}
+
+/* Staff panel */
+.staff-panel{background:#fff;border-radius:14px;border:1.5px solid #e5e7eb;overflow:hidden}
+.panel-head{padding:12px 16px;border-bottom:1px solid #f3f4f6;display:flex;align-items:center;gap:8px}
+.panel-head h3{font-size:12px;font-weight:700;color:#374151;flex:1}
+.panel-head span{font-size:10px;color:#9ca3af}
+.staff-table{width:100%;border-collapse:collapse}
+.staff-table th{font-size:9px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:.06em;padding:9px 14px;background:#fafafa;text-align:left;border-bottom:1px solid #f3f4f6}
+.staff-table td{padding:10px 14px;border-bottom:1px solid #f9fafb;font-size:12px;vertical-align:middle}
+.staff-table tr:last-child td{border-bottom:none}
+.staff-table tr:hover td{background:#f9fafb;cursor:pointer}
+.name-col strong{display:block;font-size:12px;font-weight:600;color:#111827}
+.name-col span{font-size:10px;color:#9ca3af}
+.avatar{width:30px;height:30px;border-radius:8px;background:#0A2240;color:#fff;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.pill{display:inline-block;font-size:9px;font-weight:700;padding:2px 7px;border-radius:20px}
+.p-green{background:#d1fae5;color:#065f46}
+.p-red{background:#fee2e2;color:#dc2626}
+.p-orange{background:#ffedd5;color:#c2410c}
+.p-gray{background:#f3f4f6;color:#6b7280}
+.mini-bar{display:inline-block;width:40px;height:3px;background:#f3f4f6;border-radius:99px;vertical-align:middle;margin-left:5px;overflow:hidden}
+.mini-fill{height:100%;border-radius:99px}
+
+
+/* ═══════════════════════════════════════
+   PAGE 2 — TERM ANALYTICS (3-column)
+═══════════════════════════════════════ */
+
+/* Compact hero — single horizontal row */
+.term-hero{display:flex;align-items:center;gap:0;background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:14px;padding:14px 20px;margin-bottom:18px;gap:24px}
+.th-title{flex:1}
+.th-title h2{font-size:18px;font-weight:800;color:#1d40af}
+.th-title p{font-size:11px;color:#3b82f6;margin-top:2px}
+.th-stats{display:flex;gap:20px}
+.th-stat .n{font-size:22px;font-weight:800;line-height:1}
+.th-stat .l{font-size:9px;font-weight:600;margin-top:2px;text-transform:uppercase;letter-spacing:.05em}
+.ring-wrap{position:relative;flex-shrink:0}
+.ring-wrap .ring-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#1d4ed8}
+
+/* 3-column body */
+.term-body{display:grid;grid-template-columns:200px 1fr 1fr;gap:14px;align-items:start}
+
+/* Left: week calendar (vertical) */
+.week-col{background:#fff;border-radius:14px;border:1.5px solid #e5e7eb;overflow:hidden}
+.week-col-head{padding:10px 14px;border-bottom:1px solid #f3f4f6;font-size:10px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.06em}
+.week-row{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid #f9fafb}
+.week-row:last-child{border-bottom:none}
+.week-row.wk-now{background:#eff6ff}
+.week-row.wk-done{background:#f0fdf4}
+.week-row.wk-behind{background:#fef2f2}
+.wk-num{font-size:10px;font-weight:700;width:26px;flex-shrink:0}
+.wk-now .wk-num{color:#1d4ed8}
+.wk-done .wk-num{color:#16a34a}
+.wk-behind .wk-num{color:#dc2626}
+.wk-num-plain{color:#9ca3af}
+.wk-bar-wrap{flex:1;height:4px;background:#f3f4f6;border-radius:99px;overflow:hidden}
+.wk-bar-fill{height:100%;border-radius:99px}
+.wk-pct{font-size:10px;font-weight:700;width:28px;text-align:right;flex-shrink:0}
+
+/* Course tables (middle + right) */
+.course-col{background:#fff;border-radius:14px;border:1.5px solid #e5e7eb;overflow:hidden}
+.course-col-head{padding:10px 14px;border-bottom:1px solid #f3f4f6;display:flex;align-items:center;gap:8px}
+.course-col-head .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.course-col-head h4{font-size:12px;font-weight:700;flex:1}
+.course-col-head .cnt{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px}
+.cnt-red{background:#fee2e2;color:#dc2626}
+.cnt-green{background:#d1fae5;color:#065f46}
+.c-table{width:100%;border-collapse:collapse}
+.c-table td{padding:8px 14px;border-bottom:1px solid #f9fafb;font-size:11px;vertical-align:middle}
+.c-table tr:last-child td{border-bottom:none}
+.c-table tr:hover td{background:#f9fafb;cursor:pointer}
+.c-name{font-weight:600;color:#111827;display:block}
+.c-sub{font-size:9px;color:#9ca3af}
+.c-wk{font-size:10px;font-weight:700;white-space:nowrap}
+.c-wk.red{color:#dc2626}.c-wk.green{color:#16a34a}
+
+/* Readiness compact strip */
+.readiness-strip{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 16px;display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.rs-icon{font-size:14px;flex-shrink:0}
+.rs-label{font-size:11px;font-weight:700;color:#92400e;white-space:nowrap}
+.rs-chips{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.rs-chip{font-size:10px;font-weight:600;padding:3px 8px;border-radius:6px;cursor:pointer;transition:opacity .15s}
+.rs-chip:hover{opacity:.75}
+.chip-red{background:#fee2e2;color:#dc2626}
+.chip-orange{background:#ffedd5;color:#c2410c}
+.chip-green{background:#d1fae5;color:#16a34a}
+.scroll-body{max-height:320px;overflow-y:auto}
+.scroll-body::-webkit-scrollbar{width:3px}
+.scroll-body::-webkit-scrollbar-thumb{background:#e5e7eb;border-radius:99px}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- ═══ SIDEBAR ═══ -->
+<aside class="sidebar">
+  <div class="sb-brand">
+    <h2>EduSync Manager</h2>
+    <p>Saving Grace Homeschool</p>
+  </div>
+  <div class="sb-section">
+    <div class="sb-label">Main</div>
+    <div class="sb-item" onclick="go('p1',this)"><div class="sb-dot"></div> Dashboard</div>
+    <div class="sb-item"><div class="sb-dot"></div> Students</div>
+    <div class="sb-item"><div class="sb-dot"></div> Courses</div>
+  </div>
+  <div class="sb-section">
+    <div class="sb-label">Staff</div>
+    <div class="sb-item on" onclick="go('p1',this)"><div class="sb-dot"></div> Overview</div>
+    <div class="sb-item" onclick="go('p2',this)"><div class="sb-dot"></div> Term Analytics</div>
+    <div class="sb-item"><div class="sb-dot"></div> Activity</div>
+  </div>
+  <div class="sb-section">
+    <div class="sb-label">Admin</div>
+    <div class="sb-item"><div class="sb-dot"></div> Settings</div>
+  </div>
+</aside>
+
+<!-- ═══ MAIN ═══ -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <span class="tb-title" id="tb-title">Staff Overview</span>
+    <span class="tb-badge">📅 Term 2 · Week 4</span>
+    <div class="tb-spacer"></div>
+    <button class="btn-sync">⟳ Sync Canvas</button>
+  </div>
+
+  <!-- ═══════════════ PAGE 1: OVERVIEW ═══════════════ -->
+  <div class="page on" id="p1">
+
+    <!-- Alert strip -->
+    <div class="alert">
+      <div class="alert-icon">⚠</div>
+      <div class="alert-body">
+        <strong>23 courses not ready for Week 5</strong>
+        <span>14 have no upload · 9 uploaded but not confirmed</span>
+      </div>
+      <button class="alert-cta" onclick="go('p2',null)">View Term 2 →</button>
+    </div>
+
+    <!-- Two-column body -->
+    <div class="overview-body">
+
+      <!-- LEFT: stats + term cards -->
+      <div>
+        <!-- Stats row -->
+        <div class="stats-row">
+          <div class="stat-chip">
+            <div class="ic ic-blue">📚</div>
+            <div><div class="num">161</div><div class="lbl">Courses</div></div>
+          </div>
+          <div class="stat-chip">
+            <div class="ic ic-teal">👥</div>
+            <div><div class="num">6</div><div class="lbl">Staff</div></div>
+          </div>
+          <div class="stat-chip">
+            <div class="ic ic-red">🔴</div>
+            <div><div class="num">38</div><div class="lbl">Behind</div></div>
+          </div>
+        </div>
+
+        <!-- Term cards 2×2 -->
+        <div class="term-grid">
+          <div class="term-card" onclick="">
+            <div class="tc-row"><span class="tc-label">Term 1</span><span class="tc-badge b-done">✓ Done</span></div>
+            <div class="tc-pct t1">94%</div>
+            <div class="tc-sub">148 / 157 modules</div>
+            <div class="tc-bar"><div class="tc-fill" style="width:94%;background:#7c3aed"></div></div>
+            <div class="tc-hint">View breakdown →</div>
+          </div>
+          <div class="term-card current" onclick="go('p2',null)">
+            <div class="tc-row"><span class="tc-label">Term 2</span><span class="tc-badge b-now">● Now</span></div>
+            <div class="tc-pct t2">62%</div>
+            <div class="tc-sub">96 / 155 · Wk 4/9</div>
+            <div class="tc-bar"><div class="tc-fill" style="width:62%;background:#2563eb"></div></div>
+            <div class="tc-hint">View breakdown →</div>
+          </div>
+          <div class="term-card" onclick="">
+            <div class="tc-row"><span class="tc-label">Term 3</span><span class="tc-badge b-soon">Upcoming</span></div>
+            <div class="tc-pct t3">0%</div>
+            <div class="tc-sub">0 / 142 modules</div>
+            <div class="tc-bar"><div class="tc-fill" style="width:0%;background:#0d9488"></div></div>
+            <div class="tc-hint">View breakdown →</div>
+          </div>
+          <div class="term-card" onclick="">
+            <div class="tc-row"><span class="tc-label">Term 4</span><span class="tc-badge b-soon">Upcoming</span></div>
+            <div class="tc-pct t4">0%</div>
+            <div class="tc-sub">0 / 89 modules</div>
+            <div class="tc-bar"><div class="tc-fill" style="width:0%;background:#d97706"></div></div>
+            <div class="tc-hint">View breakdown →</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: staff table -->
+      <div class="staff-panel">
+        <div class="panel-head">
+          <h3>Staff Members</h3>
+          <span>6 members</span>
+        </div>
+        <table class="staff-table">
+          <thead>
+            <tr><th></th><th>Name</th><th>Courses</th><th>Modules</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><div class="avatar">AD</div></td>
+              <td class="name-col"><strong>Anele Dlamini</strong><span>Foundation Phase · CAPS</span></td>
+              <td style="color:#6b7280;font-size:11px">28</td>
+              <td>14 <span class="mini-bar"><span class="mini-fill" style="width:50%;background:#f59e0b"></span></span></td>
+              <td><span class="pill p-orange">Needs Attention</span></td>
+            </tr>
+            <tr>
+              <td><div class="avatar">TM</div></td>
+              <td class="name-col"><strong>Thabo Mokoena</strong><span>Senior Phase · CAPS</span></td>
+              <td style="color:#6b7280;font-size:11px">22</td>
+              <td>20 <span class="mini-bar"><span class="mini-fill" style="width:91%;background:#16a34a"></span></span></td>
+              <td><span class="pill p-green">On Track</span></td>
+            </tr>
+            <tr>
+              <td><div class="avatar">PN</div></td>
+              <td class="name-col"><strong>Priya Naidoo</strong><span>FET · Cambridge</span></td>
+              <td style="color:#6b7280;font-size:11px">31</td>
+              <td>18 <span class="mini-bar"><span class="mini-fill" style="width:58%;background:#f59e0b"></span></span></td>
+              <td><span class="pill p-red">Behind</span></td>
+            </tr>
+            <tr>
+              <td><div class="avatar">SZ</div></td>
+              <td class="name-col"><strong>Sipho Zulu</strong><span>Intermediate · CAPS</span></td>
+              <td style="color:#6b7280;font-size:11px">19</td>
+              <td>17 <span class="mini-bar"><span class="mini-fill" style="width:89%;background:#16a34a"></span></span></td>
+              <td><span class="pill p-green">On Track</span></td>
+            </tr>
+            <tr>
+              <td><div class="avatar">NK</div></td>
+              <td class="name-col"><strong>Nomsa Khumalo</strong><span>Foundation Phase · CAPS</span></td>
+              <td style="color:#6b7280;font-size:11px">24</td>
+              <td>22 <span class="mini-bar"><span class="mini-fill" style="width:92%;background:#16a34a"></span></span></td>
+              <td><span class="pill p-green">On Track</span></td>
+            </tr>
+            <tr>
+              <td><div class="avatar">BV</div></td>
+              <td class="name-col"><strong>Bongani Vilakazi</strong><span>Senior Phase · Remedial</span></td>
+              <td style="color:#6b7280;font-size:11px">17</td>
+              <td>5 <span class="mini-bar"><span class="mini-fill" style="width:29%;background:#dc2626"></span></span></td>
+              <td><span class="pill p-red">Behind</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div><!-- /overview-body -->
+  </div><!-- /p1 -->
+
+
+  <!-- ═══════════════ PAGE 2: TERM ANALYTICS ═══════════════ -->
+  <div class="page" id="p2">
+
+    <!-- Back + compact hero -->
+    <div style="margin-bottom:14px">
+      <button onclick="go('p1',null)" style="background:none;border:none;color:#2563eb;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:4px;margin-bottom:12px">← Back to Overview</button>
+
+      <div class="term-hero">
+        <div class="th-title">
+          <h2>Term 2</h2>
+          <p>Apr 6 – Jun 27 2026 · Week 4 of 9</p>
+        </div>
+        <div class="th-stats">
+          <div class="th-stat" style="text-align:center">
+            <div class="n" style="color:#1d4ed8">78</div>
+            <div class="l" style="color:#3b82f6">Courses</div>
+          </div>
+          <div class="th-stat" style="text-align:center">
+            <div class="n" style="color:#16a34a">40</div>
+            <div class="l" style="color:#16a34a">On Track</div>
+          </div>
+          <div class="th-stat" style="text-align:center">
+            <div class="n" style="color:#dc2626">38</div>
+            <div class="l" style="color:#dc2626">Behind</div>
+          </div>
+        </div>
+        <!-- SVG ring -->
+        <div class="ring-wrap">
+          <svg width="70" height="70" viewBox="0 0 70 70" style="transform:rotate(-90deg)">
+            <circle cx="35" cy="35" r="27" fill="none" stroke="#dbeafe" stroke-width="7"/>
+            <circle cx="35" cy="35" r="27" fill="none" stroke="#2563eb" stroke-width="7"
+              stroke-dasharray="169.6" stroke-dashoffset="64.4" stroke-linecap="round"/>
+          </svg>
+          <div class="ring-label">62%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Readiness compact strip -->
+    <div class="readiness-strip">
+      <span class="rs-icon">⚠</span>
+      <span class="rs-label">Week 5 readiness:</span>
+      <div class="rs-chips">
+        <span class="rs-chip chip-red">🔴 14 no content</span>
+        <span class="rs-chip chip-orange">🟠 9 not confirmed</span>
+        <span class="rs-chip chip-green">✓ 55 confirmed ready</span>
+      </div>
+    </div>
+
+    <!-- 3-column body -->
+    <div class="term-body">
+
+      <!-- Week calendar (left) -->
+      <div class="week-col">
+        <div class="week-col-head">Weekly Progress</div>
+        <div class="week-row wk-done">
+          <span class="wk-num wk-done" style="color:#16a34a">Wk 1</span>
+          <div class="wk-bar-wrap"><div class="wk-bar-fill" style="width:98%;background:#16a34a"></div></div>
+          <span class="wk-pct" style="color:#16a34a">98%</span>
+        </div>
+        <div class="week-row wk-done">
+          <span class="wk-num" style="color:#16a34a">Wk 2</span>
+          <div class="wk-bar-wrap"><div class="wk-bar-fill" style="width:95%;background:#16a34a"></div></div>
+          <span class="wk-pct" style="color:#16a34a">95%</span>
+        </div>
+        <div class="week-row wk-done">
+          <span class="wk-num" style="color:#16a34a">Wk 3</span>
+          <div class="wk-bar-wrap"><div class="wk-bar-fill" style="width:88%;background:#16a34a"></div></div>
+          <span class="wk-pct" style="color:#16a34a">88%</span>
+        </div>
+        <div class="week-row wk-now">
+          <span class="wk-num" style="color:#1d4ed8">Wk 4◀</span>
+          <div class="wk-bar-wrap"><div class="wk-bar-fill" style="width:62%;background:#2563eb"></div></div>
+          <span class="wk-pct" style="color:#2563eb">62%</span>
+        </div>
+        <div class="week-row wk-behind">
+          <span class="wk-num" style="color:#dc2626">Wk 5</span>
+          <div class="wk-bar-wrap"><div class="wk-bar-fill" style="width:0%;background:#dc2626"></div></div>
+          <span class="wk-pct" style="color:#dc2626">0%</span>
+        </div>
+        <div class="week-row"><span class="wk-num wk-num-plain">Wk 6</span><div class="wk-bar-wrap"></div><span class="wk-pct" style="color:#d1d5db">—</span></div>
+        <div class="week-row"><span class="wk-num wk-num-plain">Wk 7</span><div class="wk-bar-wrap"></div><span class="wk-pct" style="color:#d1d5db">—</span></div>
+        <div class="week-row"><span class="wk-num wk-num-plain">Wk 8</span><div class="wk-bar-wrap"></div><span class="wk-pct" style="color:#d1d5db">—</span></div>
+        <div class="week-row"><span class="wk-num wk-num-plain">Wk 9</span><div class="wk-bar-wrap"></div><span class="wk-pct" style="color:#d1d5db">—</span></div>
+      </div>
+
+      <!-- Behind (middle) -->
+      <div class="course-col">
+        <div class="course-col-head">
+          <div class="dot" style="background:#dc2626"></div>
+          <h4 style="color:#dc2626">Behind</h4>
+          <span class="cnt cnt-red">38</span>
+        </div>
+        <div class="scroll-body">
+          <table class="c-table">
+            <tbody>
+              <tr><td><span class="c-name">Afrikaans Gr 1</span><span class="c-sub">Foundation · A. Dlamini</span></td><td><span class="c-wk red">Wk 1/4</span></td></tr>
+              <tr><td><span class="c-name">Maths Gr 4</span><span class="c-sub">Intermediate · P. Naidoo</span></td><td><span class="c-wk red">Wk 2/4</span></td></tr>
+              <tr><td><span class="c-name">Life Skills Gr 2</span><span class="c-sub">Foundation · A. Dlamini</span></td><td><span class="c-wk red">Not started</span></td></tr>
+              <tr><td><span class="c-name">English HL Gr 7</span><span class="c-sub">Senior · P. Naidoo</span></td><td><span class="c-wk red">Wk 1/4</span></td></tr>
+              <tr><td><span class="c-name">Natural Sci Gr 6</span><span class="c-sub">Senior · T. Mokoena</span></td><td><span class="c-wk red">Wk 3/4</span></td></tr>
+              <tr><td><span class="c-name">History Gr 8</span><span class="c-sub">Senior · B. Vilakazi</span></td><td><span class="c-wk red">Wk 2/4</span></td></tr>
+              <tr><td><span class="c-name">Technology Gr 5</span><span class="c-sub">Intermediate · B. Vilakazi</span></td><td><span class="c-wk red">Not started</span></td></tr>
+              <tr><td><span class="c-name">Isizulu HL Gr 3</span><span class="c-sub">Foundation · A. Dlamini</span></td><td><span class="c-wk red">Wk 1/4</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- On Track (right) -->
+      <div class="course-col">
+        <div class="course-col-head">
+          <div class="dot" style="background:#16a34a"></div>
+          <h4 style="color:#16a34a">On Track</h4>
+          <span class="cnt cnt-green">40</span>
+        </div>
+        <div class="scroll-body">
+          <table class="c-table">
+            <tbody>
+              <tr><td><span class="c-name">Maths Gr 1</span><span class="c-sub">Foundation · S. Zulu</span></td><td><span class="c-wk green">Wk 4 ✓</span></td></tr>
+              <tr><td><span class="c-name">English HL Gr 3</span><span class="c-sub">Foundation · A. Dlamini</span></td><td><span class="c-wk green">Wk 4 ✓</span></td></tr>
+              <tr><td><span class="c-name">Life Skills Gr 5</span><span class="c-sub">Intermediate · T. Mokoena</span></td><td><span class="c-wk green">Wk 4 ✓</span></td></tr>
+              <tr><td><span class="c-name">History Gr 8</span><span class="c-sub">Senior · S. Zulu</span></td><td><span class="c-wk green">Wk 4 ✓</span></td></tr>
+              <tr><td><span class="c-name">Cambridge A-Level</span><span class="c-sub">FET · P. Naidoo</span></td><td><span class="c-wk green">Wk 4 ✓</span></td></tr>
+              <tr><td><span class="c-name">Afrikaans FAL Gr 6</span><span class="c-sub">Senior · N. Khumalo</span></td><td><span class="c-wk green">Wk 4 ✓</span></td></tr>
+              <tr><td><span class="c-name">Maths Lit Gr 10</span><span class="c-sub">FET · T. Mokoena</span></td><td><span class="c-wk green">Wk 4 ✓</span></td></tr>
+              <tr><td><span class="c-name">Geography Gr 9</span><span class="c-sub">Senior · N. Khumalo</span></td><td><span class="c-wk green">Wk 4 ✓</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /term-body -->
+  </div><!-- /p2 -->
+
+</div><!-- /main -->
+</div><!-- /shell -->
+
+<script>
+function go(pageId, triggerEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
+  document.getElementById(pageId).classList.add('on');
+  const titles = { p1: 'Staff Overview', p2: 'Term 2 — Analytics' };
+  document.getElementById('tb-title').textContent = titles[pageId] || '';
+  document.querySelectorAll('.sb-item').forEach(i => i.classList.remove('on'));
+  if (triggerEl) triggerEl.classList.add('on');
+}
+</script>
+</body>
+</html>

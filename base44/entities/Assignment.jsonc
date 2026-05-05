@@ -1,0 +1,52 @@
+{
+  "name": "Assignment",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "course_id": {
+      "type": "string"
+    },
+    "student_id": {
+      "type": "string"
+    },
+    "enrollment_id": {
+      "type": "string"
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "submitted",
+        "graded",
+        "late",
+        "missing"
+      ],
+      "default": "pending"
+    },
+    "score": {
+      "type": "number",
+      "description": "Score out of 100"
+    },
+    "max_score": {
+      "type": "number",
+      "default": 100
+    },
+    "feedback": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "course_id",
+    "student_id"
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "name": "CanvasCourseTeacher",
+  "type": "object",
+  "properties": {
+    "enrollment_key": {
+      "type": "string",
+      "description": "Unique key: {course_id}-{user_id}-{role}"
+    },
+    "course_id": {
+      "type": "string",
+      "description": "Canvas course ID"
+    },
+    "course_name": {
+      "type": "string"
+    },
+    "sub_account_id": {
+      "type": "string",
+      "description": "Canvas sub-account ID for this course"
+    },
+    "curriculum": {
+      "type": "string"
+    },
+    "phase": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "Canvas user ID of the teacher/TA/designer"
+    },
+    "user_name": {
+      "type": "string"
+    },
+    "user_email": {
+      "type": "string"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "teacher",
+        "ta",
+        "designer"
+      ],
+      "description": "Enrollment role"
+    },
+    "canvas_enrollment_id": {
+      "type": "string"
+    },
+    "last_synced_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "enrollment_key",
+    "course_id",
+    "user_id",
+    "role"
+  ]
+}

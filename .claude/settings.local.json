@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//Volumes/Postgres-2.9.4-14-15-16-17-18/**)",
+      "Read(//Volumes/Postgres-2.9.4-14-15-16-17-18/Postgres.app/Contents/Versions/**)",
+      "Bash(cp -R \"/Volumes/Postgres-2.9.4-14-15-16-17-18/Postgres.app\" ~/.local/sgeg-pg/)",
+      "Bash(hdiutil detach *)",
+      "Read(//Users/damilolangola/.local/sgeg-pg/Postgres.app/Contents/Versions/latest/**)"
+    ]
+  }
+}

@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SGEG Report Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: '#1a367e',
+            teal: '#00afb8',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; }
+    .step-pill { transition: all 0.2s; }
+    .drag-over { border-color: #1a367e !important; background: #eff4ff !important; }
+    .hidden { display: none !important; }
+    select, input[type="text"] {
+      border: 1px solid #e2e8f0;
+      border-radius: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      width: 100%;
+      font-size: 0.875rem;
+      background: white;
+      outline: none;
+    }
+    select:focus, input[type="text"]:focus { border-color: #1a367e; box-shadow: 0 0 0 2px rgba(26,54,126,0.15); }
+    .btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.55rem 1.2rem; border-radius: 0.6rem; font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: all 0.15s; border: none; }
+    .btn-primary { background: #1a367e; color: white; }
+    .btn-primary:hover { background: #162d6b; }
+    .btn-primary:disabled { background: #9ba9c8; cursor: not-allowed; }
+    .btn-outline { background: white; color: #374151; border: 1px solid #d1d5db; }
+    .btn-outline:hover { background: #f9fafb; }
+    .spin { animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<!-- App shell -->
+<div class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b px-6 h-14 flex items-center gap-3 shadow-sm">
+    <div class="w-8 h-8 rounded-lg bg-navy flex items-center justify-center">
+      <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+      </svg>
+    </div>
+    <span class="font-bold text-navy text-lg">SGEG Report Generator</span>
+    <span class="text-xs text-gray-400 ml-1">— Saving Grace Homeschool</span>
+  </header>
+
+  <!-- Main -->
+  <main class="flex-1 p-6 max-w-5xl mx-auto w-full">
+
+    <!-- Page title -->
+    <div class="mb-6">
+      <h1 class="text-2xl font-bold text-gray-900">Bulk PDF Report Cards</h1>
+      <p class="text-sm text-gray-500 mt-1">Upload a CSV export → map columns → generate A4 PDF report cards for every student</p>
+    </div>
+
+    <!-- Card -->
+    <div class="bg-white rounded-2xl border shadow-sm p-6">
+
+      <!-- Step bar -->
+      <div class="flex items-center gap-0 mb-8" id="step-bar"></div>
+
+      <!-- Step panels -->
+      <div id="step-upload"></div>
+      <div id="step-mapper" class="hidden"></div>
+      <div id="step-preview" class="hidden"></div>
+      <div id="step-generate" class="hidden"></div>
+
+    </div>
+  </main>
+</div>
+
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+const state = {
+  step: 0,
+  rows: [],
+  headers: [],
+  students: [],
+  page: 0,
+  PER: 10,
+};
+
+const STEPS = ['Upload CSV', 'Map Columns', 'Preview', 'Generate'];
+
+// ─── Utilities ────────────────────────────────────────────────────────────────
+function pf(v) {
+  const n = parseFloat(String(v).replace('%','').trim());
+  return isNaN(n) ? null : n;
+}
+
+function avg(student) {
+  if (!student.subjects.length) return null;
+  return student.subjects.reduce((a,b)=>a+b.mark,0)/student.subjects.length;
+}
+
+function icon(name) {
+  const icons = {
+    upload: `<svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>`,
+    check: `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>`,
+    chevRight: `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>`,
+    chevLeft: `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>`,
+    download: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>`,
+    file: `<svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>`,
+    alert: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>`,
+    spinner: `<svg class="w-16 h-16 spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>`,
+    checkCircle: `<svg class="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4"/></svg>`,
+    xCircle: `<svg class="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 9l-6 6M9 9l6 6"/></svg>`,
+  };
+  return icons[name] || '';
+}
+
+// ─── Step bar render ──────────────────────────────────────────────────────────
+function renderStepBar() {
+  const bar = document.getElementById('step-bar');
+  bar.innerHTML = STEPS.map((s,i) => {
+    let cls, content;
+    if (i < state.step) {
+      cls = 'bg-green-100 text-green-700';
+      content = `${icon('check')} ${s}`;
+    } else if (i === state.step) {
+      cls = 'bg-navy text-white shadow';
+      content = `<span class="text-xs w-4 h-4 flex items-center justify-center">${i+1}</span> ${s}`;
+    } else {
+      cls = 'bg-gray-100 text-gray-400';
+      content = `<span class="text-xs w-4 h-4 flex items-center justify-center">${i+1}</span> ${s}`;
+    }
+    const sep = i < STEPS.length-1 ? `<div class="flex-1 h-px bg-gray-200 mx-1"></div>` : '';
+    return `<div class="step-pill flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium ${cls}">${content}</div>${sep}`;
+  }).join('');
+}
+
+// ─── Show/hide panels ─────────────────────────────────────────────────────────
+function showStep(n) {
+  state.step = n;
+  renderStepBar();
+  ['step-upload','step-mapper','step-preview','step-generate'].forEach((id,i) => {
+    document.getElementById(id).classList.toggle('hidden', i !== n);
+  });
+}
+
+// ─── STEP 0: Upload ───────────────────────────────────────────────────────────
+function renderUpload() {
+  document.getElementById('step-upload').innerHTML = `
+    <div class="max-w-xl mx-auto">
+      <label for="csv-input" id="drop-zone"
+        class="block border-2 border-dashed border-gray-200 rounded-2xl p-16 text-center cursor-pointer transition-all hover:border-navy/40 hover:bg-blue-50/30">
+        <div class="text-gray-400 flex justify-center mb-4">${icon('upload')}</div>
+        <p class="text-lg font-semibold mb-1">Drop your CSV here</p>
+        <p class="text-sm text-gray-400 mb-4">Canvas gradebook export or any student CSV</p>
+        <span class="inline-flex items-center px-4 py-2 rounded-md border border-gray-200 bg-white text-sm font-medium shadow-sm hover:bg-gray-50">Browse file</span>
+        <input id="csv-input" type="file" accept=".csv,text/csv,text/plain" class="hidden" />
+      </label>
+      <p id="upload-error" class="hidden mt-3 text-sm text-red-500 flex items-center gap-2">${icon('alert')}<span id="upload-error-msg"></span></p>
+      <div class="mt-6 rounded-xl bg-gray-50 p-4 text-sm text-gray-500 space-y-1">
+        <p class="font-medium text-gray-700 mb-2">Supported formats</p>
+        <p>• <strong>Canvas gradebook export</strong> — one row per student, columns per assignment</p>
+        <p>• <strong>Custom CSV</strong> — any format, you'll map the columns in the next step</p>
+        <p>• First row must be column headers</p>
+      </div>
+    </div>
+  `;
+
+  const input = document.getElementById('csv-input');
+  const zone  = document.getElementById('drop-zone');
+
+  input.addEventListener('change', e => { parseCSV(e.target.files[0]); input.value=''; });
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    parseCSV(e.dataTransfer.files[0]);
+  });
+}
+
+function parseCSV(file) {
+  if (!file) return;
+  if (!file.name.endsWith('.csv') && !file.type.includes('csv') && !file.type.includes('text')) {
+    showUploadError('Please upload a .csv file.'); return;
+  }
+  Papa.parse(file, {
+    header: true,
+    skipEmptyLines: true,
+    complete: ({ data, meta }) => {
+      if (!data.length) { showUploadError('CSV appears to be empty.'); return; }
+      state.rows    = data;
+      state.headers = meta.fields;
+      renderMapper();
+      showStep(1);
+    },
+    error: e => showUploadError(e.message),
+  });
+}
+
+function showUploadError(msg) {
+  const el = document.getElementById('upload-error');
+  document.getElementById('upload-error-msg').textContent = msg;
+  el.classList.remove('hidden');
+}
+
+// ─── STEP 1: Mapper ───────────────────────────────────────────────────────────
+let mapState = { nameCol:'', gradeCol:'', dobCol:'', currCol:'', term:'Term 1 2026', curriculum:'', subjCols:[] };
+
+function renderMapper() {
+  const h = state.headers;
+  const hl = h.map(x=>x.toLowerCase());
+  const find = (...keys) => h.find((_,i)=>keys.some(k=>hl[i].includes(k)))||'';
+
+  mapState.nameCol    = find('student','name','learner');
+  mapState.gradeCol   = find('grade','year','std');
+  mapState.dobCol     = find('dob','birth','born');
+  mapState.currCol    = find('curriculum','curric');
+  const skip = new Set(['student','id','sis','login','section','name','learner','grade','dob','birth','curriculum','curric','comment','year','std','born']);
+  mapState.subjCols   = h.filter(h2=>!skip.has(h2.toLowerCase())&&!h2.toLowerCase().includes('id')&&!h2.toLowerCase().includes('login'));
+
+  document.getElementById('step-mapper').innerHTML = `
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div class="space-y-4">
+        <h3 class="font-semibold text-base">Student Info Columns</h3>
+        ${colPicker('Student Name','nameCol',false)}
+        ${colPicker('Grade','gradeCol',true)}
+        ${colPicker('Date of Birth','dobCol',true)}
+        ${colPicker('Curriculum (from CSV)','currCol',true)}
+        <div>
+          <label class="block text-sm font-medium mb-1">Curriculum <span class="text-gray-400 text-xs">(fallback if not in CSV)</span></label>
+          <input type="text" id="m-curriculum" value="${mapState.curriculum}" placeholder="e.g. CAPS, SNCAPS" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Report Card / Term</label>
+          <input type="text" id="m-term" value="${mapState.term}" placeholder="e.g. Term 1 2026" />
+        </div>
+        <p id="mapper-error" class="hidden text-sm text-red-500 flex items-center gap-2">${icon('alert')}<span id="mapper-error-msg"></span></p>
+        <button class="btn btn-primary w-full" onclick="proceedToPreview()">
+          Preview Students ${icon('chevRight')}
+        </button>
+      </div>
+      <div>
+        <h3 class="font-semibold text-base mb-1">Subject Columns</h3>
+        <p class="text-sm text-gray-400 mb-3">Each ticked column becomes a subject row in the report</p>
+        <div class="border rounded-xl overflow-hidden">
+          <div class="bg-gray-50 px-4 py-2 text-xs font-medium text-gray-400 flex justify-between">
+            <span id="subj-count">${mapState.subjCols.length} of ${h.length} selected</span>
+            <button onclick="selectAllSubjects()" class="hover:text-gray-700">Select all</button>
+          </div>
+          <div class="max-h-80 overflow-y-auto divide-y" id="subj-list">
+            ${renderSubjList()}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Wire up select change events
+  h.forEach((_, i) => {
+    ['nameCol','gradeCol','dobCol','currCol'].forEach(key => {
+      const el = document.getElementById(`sel-${key}`);
+      if (el) el.addEventListener('change', e => { mapState[key] = e.target.value; });
+    });
+  });
+  document.getElementById('sel-nameCol')?.addEventListener('change', e => mapState.nameCol = e.target.value);
+  document.getElementById('sel-gradeCol')?.addEventListener('change', e => mapState.gradeCol = e.target.value);
+  document.getElementById('sel-dobCol')?.addEventListener('change', e => mapState.dobCol = e.target.value);
+  document.getElementById('sel-currCol')?.addEventListener('change', e => mapState.currCol = e.target.value);
+  document.getElementById('m-curriculum').addEventListener('input', e => mapState.curriculum = e.target.value);
+  document.getElementById('m-term').addEventListener('input', e => mapState.term = e.target.value);
+}
+
+function colPicker(label, key, optional) {
+  const h = state.headers;
+  const options = (optional ? `<option value="">— skip —</option>` : '') +
+    h.map(v=>`<option value="${v}" ${mapState[key]===v?'selected':''}>${v}</option>`).join('');
+  return `<div>
+    <label class="block text-sm font-medium mb-1">${label}${optional?'<span class="text-gray-400 text-xs ml-1">(optional)</span>':''}</label>
+    <select id="sel-${key}">${options}</select>
+  </div>`;
+}
+
+function renderSubjList() {
+  return state.headers.map(h2 => {
+    const checked = mapState.subjCols.includes(h2);
+    const sample  = state.rows[0]?.[h2] ?? '';
+    return `<label class="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 cursor-pointer text-sm">
+      <input type="checkbox" ${checked?'checked':''} onchange="toggleSubj('${h2.replace(/'/g,"\\'")}',this)" class="accent-navy rounded" />
+      <span class="flex-1 truncate">${h2}</span>
+      <span class="text-xs text-gray-400 shrink-0">${sample}</span>
+    </label>`;
+  }).join('');
+}
+
+function toggleSubj(col, el) {
+  if (el.checked) { if (!mapState.subjCols.includes(col)) mapState.subjCols.push(col); }
+  else            { mapState.subjCols = mapState.subjCols.filter(c=>c!==col); }
+  document.getElementById('subj-count').textContent = `${mapState.subjCols.length} of ${state.headers.length} selected`;
+}
+
+function selectAllSubjects() {
+  mapState.subjCols = [...state.headers];
+  document.getElementById('subj-list').innerHTML = renderSubjList();
+  document.getElementById('subj-count').textContent = `${mapState.subjCols.length} of ${state.headers.length} selected`;
+}
+
+function proceedToPreview() {
+  if (!mapState.nameCol) { showMapperError('Select the Student Name column.'); return; }
+  if (!mapState.subjCols.length) { showMapperError('Select at least one subject column.'); return; }
+
+  const dataRows = state.rows.filter(r => {
+    const v = String(r[mapState.nameCol]||'').toLowerCase().trim();
+    return v && v !== 'points possible' && v !== 'student';
+  });
+
+  state.students = dataRows.map(r => ({
+    name:       String(r[mapState.nameCol]||'').trim(),
+    grade:      mapState.gradeCol ? String(r[mapState.gradeCol]||'').trim() : '',
+    dob:        mapState.dobCol   ? String(r[mapState.dobCol]||'').trim()   : '',
+    curriculum: mapState.currCol  ? String(r[mapState.currCol]||'').trim()  : mapState.curriculum,
+    term:       mapState.term,
+    subjects:   mapState.subjCols
+      .map(col=>({ subject:col, mark:pf(r[col]) }))
+      .filter(s=>s.mark!==null),
+  })).filter(s=>s.name);
+
+  state.page = 0;
+  renderPreview();
+  showStep(2);
+}
+
+function showMapperError(msg) {
+  document.getElementById('mapper-error-msg').textContent = msg;
+  document.getElementById('mapper-error').classList.remove('hidden');
+}
+
+// ─── STEP 2: Preview ──────────────────────────────────────────────────────────
+function renderPreview() {
+  const { students, page, PER } = state;
+  const total = Math.ceil(students.length / PER);
+  const slice = students.slice(page*PER, (page+1)*PER);
+
+  document.getElementById('step-preview').innerHTML = `
+    <div>
+      <div class="flex items-center justify-between mb-4">
+        <p class="text-sm text-gray-500"><span class="font-semibold text-gray-900">${students.length}</span> students found</p>
+        <div class="flex items-center gap-2">
+          <button class="btn btn-outline py-1 px-2" ${page===0?'disabled':''} onclick="changePage(-1)">${icon('chevLeft')}</button>
+          <span class="text-sm">${page+1} / ${total}</span>
+          <button class="btn btn-outline py-1 px-2" ${page>=total-1?'disabled':''} onclick="changePage(1)">${icon('chevRight')}</button>
+        </div>
+      </div>
+      <div class="rounded-xl border overflow-hidden mb-6">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50 text-gray-500 text-xs">
+            <tr>
+              <th class="text-left px-4 py-3">Student Name</th>
+              <th class="text-left px-4 py-3">Grade</th>
+              <th class="text-left px-4 py-3">Curriculum</th>
+              <th class="text-left px-4 py-3">DOB</th>
+              <th class="text-left px-4 py-3">Subjects</th>
+              <th class="text-left px-4 py-3">Avg</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y">
+            ${slice.map(s => {
+              const a = avg(s);
+              const badges = s.subjects.slice(0,3).map(sub=>`<span class="inline-block bg-gray-100 text-gray-600 rounded px-1.5 py-0.5 text-xs mr-1">${sub.subject}: ${sub.mark}%</span>`).join('');
+              const more = s.subjects.length>3?`<span class="text-xs text-gray-400">+${s.subjects.length-3} more</span>`:'';
+              return `<tr class="hover:bg-gray-50">
+                <td class="px-4 py-3 font-medium">${s.name}</td>
+                <td class="px-4 py-3">${s.grade||'—'}</td>
+                <td class="px-4 py-3">${s.curriculum||'—'}</td>
+                <td class="px-4 py-3">${s.dob||'—'}</td>
+                <td class="px-4 py-3">${badges}${more}</td>
+                <td class="px-4 py-3 font-semibold">${a!==null?Math.round(a)+'%':'—'}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="flex gap-3">
+        <button class="btn btn-outline" onclick="showStep(1);renderMapper()">${icon('chevLeft')} Back</button>
+        <button class="btn btn-primary flex-1" onclick="gotoGenerate()">
+          ${icon('download')} Generate ${students.length} PDF Reports
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function changePage(delta) {
+  const total = Math.ceil(state.students.length / state.PER);
+  state.page = Math.max(0, Math.min(total-1, state.page + delta));
+  renderPreview();
+}
+
+function gotoGenerate() {
+  renderGenerate('idle');
+  showStep(3);
+}
+
+// ─── STEP 3: Generate ─────────────────────────────────────────────────────────
+function renderGenerate(status, message) {
+  const panel = document.getElementById('step-generate');
+  const n = state.students.length;
+
+  if (status === 'idle') {
+    panel.innerHTML = `
+      <div class="max-w-md mx-auto text-center py-8 space-y-6">
+        <div class="w-20 h-20 mx-auto rounded-2xl bg-blue-50 flex items-center justify-center text-navy">${icon('file')}</div>
+        <div>
+          <p class="text-lg font-semibold">${n} reports ready to generate</p>
+          <p class="text-sm text-gray-500 mt-1">Clicking generate will produce one PDF per student and download them as a ZIP file.</p>
+        </div>
+        <button class="btn btn-primary w-full py-3 text-base" onclick="generateReports()">
+          ${icon('download')} Generate &amp; Download ZIP
+        </button>
+      </div>`;
+  } else if (status === 'generating') {
+    panel.innerHTML = `
+      <div class="max-w-md mx-auto text-center py-8 space-y-6">
+        <div class="text-navy flex justify-center">${icon('spinner')}</div>
+        <p class="font-medium">${message}</p>
+        <p class="text-sm text-gray-500">Chrome is rendering each report — don't close this tab.</p>
+      </div>`;
+  } else if (status === 'done') {
+    panel.innerHTML = `
+      <div class="max-w-md mx-auto text-center py-8 space-y-6">
+        <div class="text-green-500 flex justify-center">${icon('checkCircle')}</div>
+        <p class="text-lg font-semibold text-green-700">${message}</p>
+        <button class="btn btn-outline w-full" onclick="resetAll()">Generate another batch</button>
+      </div>`;
+  } else if (status === 'error') {
+    panel.innerHTML = `
+      <div class="max-w-md mx-auto text-center py-8 space-y-6">
+        <div class="text-red-500 flex justify-center">${icon('xCircle')}</div>
+        <p class="font-semibold text-red-600">Generation failed</p>
+        <p class="text-sm text-gray-500">${message}</p>
+        <div class="flex gap-3">
+          <button class="btn btn-outline flex-1" onclick="renderGenerate('idle')">Try again</button>
+          <button class="btn btn-outline flex-1" onclick="resetAll()">Start over</button>
+        </div>
+      </div>`;
+  }
+}
+
+async function generateReports() {
+  const n = state.students.length;
+  renderGenerate('generating', `Generating ${n} reports — this may take a moment…`);
+  try {
+    const res = await fetch('/api/pdf/generate-bulk', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ students: state.students }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(()=>({ error:'Server error' }));
+      throw new Error(err.error||'Generation failed');
+    }
+    const blob = await res.blob();
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `reports_${new Date().toISOString().slice(0,10)}.zip`;
+    a.click();
+    URL.revokeObjectURL(url);
+    renderGenerate('done', `${n} reports generated and downloaded!`);
+  } catch(e) {
+    renderGenerate('error', e.message);
+  }
+}
+
+function resetAll() {
+  state.step=0; state.rows=[]; state.headers=[]; state.students=[]; state.page=0;
+  renderUpload();
+  showStep(0);
+}
+
+// ─── Boot ─────────────────────────────────────────────────────────────────────
+renderStepBar();
+renderUpload();
+showStep(0);
+</script>
+</body>
+</html>

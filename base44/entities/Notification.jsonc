@@ -1,0 +1,40 @@
+{
+  "name": "Notification",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "message": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "info",
+        "warning",
+        "urgent",
+        "announcement"
+      ],
+      "default": "info"
+    },
+    "target_audience": {
+      "type": "string",
+      "enum": [
+        "all",
+        "students",
+        "staff",
+        "specific"
+      ],
+      "default": "all"
+    },
+    "is_read": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "title",
+    "message"
+  ]
+}

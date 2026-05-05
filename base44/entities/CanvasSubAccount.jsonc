@@ -1,0 +1,38 @@
+{
+  "name": "CanvasSubAccount",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "description": "Canvas account ID"
+    },
+    "parent_account_id": {
+      "type": "string",
+      "description": "Canvas parent account ID"
+    },
+    "name": {
+      "type": "string",
+      "description": "Account name"
+    },
+    "curriculum": {
+      "type": "string",
+      "description": "Classified curriculum (CAPS, Cambridge, etc.)"
+    },
+    "phase": {
+      "type": "string",
+      "description": "Phase within curriculum (Foundation Phase, etc.)"
+    },
+    "depth": {
+      "type": "number",
+      "description": "Depth in the sub-account hierarchy (0 = top level under root)"
+    },
+    "path": {
+      "type": "string",
+      "description": "Full name path from root, used for prefix matching"
+    }
+  },
+  "required": [
+    "account_id",
+    "name"
+  ]
+}

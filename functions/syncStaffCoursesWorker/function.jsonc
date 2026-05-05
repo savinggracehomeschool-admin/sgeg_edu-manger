@@ -1,0 +1,23 @@
+{
+  "name": "syncStaffCoursesWorker",
+  "entry": "main.ts",
+  "automations": [
+    {
+      "name": "Staff Courses Sync Worker",
+      "description": "Processes 10 staff-course pairs every 5 minutes, updating CanvasStaffCourseSync rows so the Staff Dashboard loads instantly from cache.",
+      "function_args": null,
+      "is_active": true,
+      "type": "scheduled",
+      "schedule_mode": "recurring",
+      "schedule_type": "simple",
+      "repeat_unit": "minutes",
+      "repeat_interval": 5,
+      "start_time": null,
+      "repeat_on_days": null,
+      "repeat_on_day_of_month": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  ]
+}

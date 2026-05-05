@@ -1,0 +1,45 @@
+{
+  "name": "StaffQuizCompletion",
+  "type": "object",
+  "properties": {
+    "completion_key": {
+      "type": "string",
+      "description": "Unique key: {staff_id}-{course_id}-{quiz_id}"
+    },
+    "staff_id": {
+      "type": "string",
+      "description": "Canvas user ID of the staff member"
+    },
+    "staff_name": {
+      "type": "string"
+    },
+    "course_id": {
+      "type": "string",
+      "description": "Canvas course ID"
+    },
+    "course_title": {
+      "type": "string"
+    },
+    "quiz_id": {
+      "type": "string",
+      "description": "Canvas quiz ID"
+    },
+    "quiz_title": {
+      "type": "string"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "completed_by": {
+      "type": "string",
+      "description": "Name or email of the user who marked this complete"
+    }
+  },
+  "required": [
+    "completion_key",
+    "staff_id",
+    "course_id",
+    "quiz_id"
+  ]
+}

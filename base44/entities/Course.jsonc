@@ -1,0 +1,58 @@
+{
+  "name": "Course",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Course title"
+    },
+    "description": {
+      "type": "string",
+      "description": "Course description"
+    },
+    "instructor": {
+      "type": "string",
+      "description": "Name of the instructor"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "mathematics",
+        "science",
+        "english",
+        "history",
+        "computer_science",
+        "art",
+        "music",
+        "physical_education",
+        "other"
+      ],
+      "default": "other"
+    },
+    "duration_weeks": {
+      "type": "number",
+      "description": "Duration in weeks"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "upcoming",
+        "completed",
+        "archived"
+      ],
+      "default": "active"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "title"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "PageVisibilitySettings",
+  "type": "object",
+  "properties": {
+    "hidden_pages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "List of page keys that are hidden from the sidebar (e.g. 'dashboard', 'students', 'teacher-activity')"
+    }
+  },
+  "required": []
+}

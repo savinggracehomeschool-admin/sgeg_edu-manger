@@ -1,0 +1,81 @@
+{
+  "name": "SubjectMark",
+  "type": "object",
+  "properties": {
+    "student_id": {
+      "type": "string",
+      "description": "Canvas student ID"
+    },
+    "student_name": {
+      "type": "string"
+    },
+    "sis_id": {
+      "type": "string",
+      "description": "Student SIS ID from Canvas sis_user_id"
+    },
+    "course_id": {
+      "type": "string",
+      "description": "Canvas course ID"
+    },
+    "subject_name": {
+      "type": "string",
+      "description": "Cleaned subject name"
+    },
+    "curriculum": {
+      "type": "string",
+      "enum": [
+        "CAPS",
+        "Cambridge",
+        "Special Needs",
+        "Special Needs CAPS",
+        "Remedial"
+      ]
+    },
+    "phase": {
+      "type": "string",
+      "enum": [
+        "Foundation Phase",
+        "Intermediate Phase",
+        "Senior Phase",
+        "FET",
+        "Other"
+      ]
+    },
+    "year": {
+      "type": "number"
+    },
+    "term": {
+      "type": "number",
+      "enum": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "score": {
+      "type": "number",
+      "description": "Percentage 0-100"
+    },
+    "grade_level": {
+      "type": "number",
+      "description": "Calculated 1-7 from score"
+    },
+    "canvas_score_source": {
+      "type": "string",
+      "enum": [
+        "canvas_current_score",
+        "canvas_final_score",
+        "canvas_course_enrollment",
+        "manual"
+      ],
+      "default": "canvas_current_score"
+    }
+  },
+  "required": [
+    "student_id",
+    "course_id",
+    "year",
+    "term"
+  ]
+}

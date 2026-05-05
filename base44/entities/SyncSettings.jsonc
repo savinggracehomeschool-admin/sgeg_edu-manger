@@ -1,0 +1,29 @@
+{
+  "name": "SyncSettings",
+  "type": "object",
+  "properties": {
+    "sync_time": {
+      "type": "string",
+      "description": "Legacy daily sync time in HH:MM format (UTC) — superseded by sync_interval_minutes"
+    },
+    "sync_interval_minutes": {
+      "type": "number",
+      "description": "How often scheduledSync actually runs, in minutes (30, 60, 120, 240, or 1440). Base44 cron triggers every 30 min; this gates whether to proceed.",
+      "default": 60
+    },
+    "last_run_at": {
+      "type": "string",
+      "description": "ISO timestamp of the last time scheduledSync completed a real run (not a skip)"
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether automatic syncing is enabled"
+    },
+    "monitored_staff": {
+      "type": "string",
+      "description": "JSON array of {canvasId, name} objects for teacher activity monitoring"
+    }
+  },
+  "required": []
+}

@@ -1,0 +1,44 @@
+{
+  "name": "Student",
+  "type": "object",
+  "properties": {
+    "full_name": {
+      "type": "string",
+      "description": "Full name of the student"
+    },
+    "email": {
+      "type": "string",
+      "description": "Student email address"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Phone number"
+    },
+    "avatar_url": {
+      "type": "string",
+      "description": "Profile photo URL"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive",
+        "graduated",
+        "suspended"
+      ],
+      "default": "active"
+    },
+    "enrollment_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes about the student"
+    }
+  },
+  "required": [
+    "full_name",
+    "email"
+  ]
+}

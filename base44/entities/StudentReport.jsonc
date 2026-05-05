@@ -1,0 +1,66 @@
+{
+  "name": "StudentReport",
+  "type": "object",
+  "properties": {
+    "student_id": {
+      "type": "string",
+      "description": "Canvas internal student ID"
+    },
+    "student_name": {
+      "type": "string"
+    },
+    "sis_id": {
+      "type": "string",
+      "description": "Student SIS ID from Canvas"
+    },
+    "dob": {
+      "type": "string",
+      "description": "Student date of birth (YYYY-MM-DD)"
+    },
+    "curriculum": {
+      "type": "string",
+      "description": "Curriculum for this report (CAPS, Cambridge, etc.)"
+    },
+    "phase": {
+      "type": "string"
+    },
+    "year": {
+      "type": "number"
+    },
+    "term": {
+      "type": "number",
+      "description": "1-4 or 0 for annual"
+    },
+    "report_label": {
+      "type": "string",
+      "description": "e.g. Term 2 2026"
+    },
+    "teacher_comments": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "complete",
+        "published"
+      ],
+      "default": "draft"
+    },
+    "pdf_url": {
+      "type": "string"
+    },
+    "canvas_file_id": {
+      "type": "string"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "student_id",
+    "year",
+    "term"
+  ]
+}

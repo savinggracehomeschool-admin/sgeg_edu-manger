@@ -1,0 +1,45 @@
+#env
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Logs
+/logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+.env
+.vite
+
+# Large data/report files — never commit these
+*.xlsx
+*.xls
+*.csv
+*.pdf
+scripts/bulk_reports/Term1_*/
+scripts/bulk_reports/__pycache__/
+scripts/bulk_reports/*.png
+scripts/bulk_reports/*.jpg
+scripts/bulk_reports/sample_*.pdf
+server/.env

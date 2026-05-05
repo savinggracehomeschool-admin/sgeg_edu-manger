@@ -1,0 +1,25 @@
+{
+  "name": "CanvasCache",
+  "type": "object",
+  "properties": {
+    "cache_key": {
+      "type": "string",
+      "description": "Unique key for this cache entry, e.g. 'students', 'courses', 'staff', 'missing', 'ungraded'"
+    },
+    "data_json": {
+      "type": "string",
+      "description": "JSON-serialized array of records for this cache key (small payloads)"
+    },
+    "data_url": {
+      "type": "string",
+      "description": "URL of uploaded JSON file for large payloads (use instead of data_json when size exceeds limit)"
+    },
+    "updated_at": {
+      "type": "string",
+      "description": "ISO timestamp of last sync"
+    }
+  },
+  "required": [
+    "cache_key"
+  ]
+}

@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Staff Detail — Design Mockup</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f8fafc; color: #1e293b; min-height: 100vh; }
+
+  /* Layout shell */
+  .shell { display: flex; height: 100vh; }
+  .sidebar { width: 220px; background: #fff; border-right: 1px solid #e2e8f0; padding: 20px 14px; flex-shrink: 0; }
+  .sidebar-logo { font-weight: 800; font-size: 15px; color: #0A2240; padding: 6px 10px 18px; border-bottom: 1px solid #f1f5f9; margin-bottom: 12px; }
+  .sidebar-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; font-size: 13px; font-weight: 500; color: #64748b; cursor: pointer; margin-bottom: 2px; }
+  .sidebar-item.active { background: #f1f5f9; color: #0A2240; font-weight: 700; }
+  .main { flex: 1; overflow-y: auto; padding: 28px 32px; }
+
+  /* Back button */
+  .back-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #64748b; font-weight: 500; cursor: pointer; margin-bottom: 20px; padding: 6px 10px; border-radius: 8px; }
+  .back-btn:hover { background: #f1f5f9; }
+
+  /* ── Header ── */
+  .staff-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
+  .staff-identity { display: flex; align-items: center; gap: 16px; }
+  .avatar-lg { width: 56px; height: 56px; border-radius: 16px; background: #0A2240; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; color: #fff; flex-shrink: 0; }
+  .staff-name { font-size: 20px; font-weight: 800; color: #0f172a; }
+  .staff-email { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+  .curricula-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .curr-chip { font-size: 10px; font-weight: 600; background: #f1f5f9; color: #475569; padding: 2px 8px; border-radius: 6px; }
+
+  /* Stat chips */
+  .stat-chips { display: flex; gap: 10px; flex-shrink: 0; }
+  .stat-chip { text-align: center; border-radius: 14px; padding: 10px 18px; }
+  .stat-chip .val { font-size: 22px; font-weight: 800; line-height: 1; }
+  .stat-chip .lbl { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin-top: 3px; opacity: .7; }
+
+  /* ── Term status bar ── */
+  .term-bar { display: flex; align-items: center; gap: 10px; background: #dbeafe; border: 2px solid #93c5fd; border-radius: 16px; padding: 12px 20px; margin-bottom: 20px; }
+  .term-label { font-size: 11px; font-weight: 800; color: #1d4ed8; text-transform: uppercase; letter-spacing: .05em; flex: 1; }
+  .term-stats { display: flex; gap: 6px; }
+  .ts-btn { padding: 5px 14px; border-radius: 10px; font-size: 11px; font-weight: 700; cursor: pointer; border: 2px solid transparent; transition: all .15s; }
+  .ts-btn.behind  { background: #fee2e2; color: #dc2626; border-color: #fca5a5; }
+  .ts-btn.ontrack { background: #dcfce7; color: #16a34a; border-color: #86efac; }
+  .ts-btn.ahead   { background: #dbeafe; color: #2563eb; border-color: #93c5fd; }
+  .ts-btn.active, .ts-btn:hover { filter: brightness(.92); }
+  .ts-note { font-size: 10px; color: #3b82f6; font-weight: 600; }
+
+  /* ── Two-column section ── */
+  .section-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; }
+  .card-head { padding: 10px 16px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 8px; }
+  .card-head .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .card-head .title { font-size: 13px; font-weight: 700; flex: 1; }
+  .card-head .badge { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; }
+
+  /* Course rows */
+  .course-row { display: flex; align-items: center; gap: 10px; padding: 9px 16px; border-bottom: 1px solid #f8fafc; cursor: pointer; transition: background .1s; }
+  .course-row:hover { background: #fafbfc; }
+  .course-row:last-child { border-bottom: none; }
+  .course-info { flex: 1; min-width: 0; }
+  .course-title { font-size: 12px; font-weight: 600; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .course-sub   { font-size: 10px; color: #94a3b8; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .course-badge { font-size: 10px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+  .ext-icon { color: #cbd5e1; font-size: 11px; flex-shrink: 0; }
+
+  /* ── Full course table ── */
+  .full-table-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; }
+  .full-table-head { padding: 12px 16px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; }
+  .full-table-head p { font-size: 13px; font-weight: 700; color: #0f172a; }
+  .full-table-head span { font-size: 11px; color: #94a3b8; }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { border-bottom: 1px solid #f1f5f9; background: #f8fafc; }
+  th { text-align: left; padding: 9px 14px; font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: .06em; }
+  th.right { text-align: right; }
+  td { padding: 11px 14px; font-size: 12px; border-bottom: 1px solid #f8fafc; }
+  tr:last-child td { border-bottom: none; }
+  tbody tr { cursor: pointer; transition: background .1s; }
+  tbody tr:hover { background: #f8fafc; }
+
+  /* Week status pill */
+  .ws-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 20px; }
+  .ws-pill.behind  { background: #fee2e2; color: #dc2626; }
+  .ws-pill.ontrack { background: #dcfce7; color: #16a34a; }
+  .ws-pill.ahead   { background: #dbeafe; color: #2563eb; }
+  .ws-pill.no-data { background: #f1f5f9; color: #94a3b8; }
+
+  /* Mini week bar */
+  .week-bar-wrap { display: flex; gap: 2px; align-items: center; }
+  .week-seg { width: 12px; height: 12px; border-radius: 3px; }
+
+  /* Legend */
+  .legend { display: flex; gap: 14px; align-items: center; font-size: 10px; color: #94a3b8; padding: 10px 16px; border-top: 1px solid #f1f5f9; }
+  .legend span { display: flex; align-items: center; gap: 4px; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">EduManager</div>
+    <div class="sidebar-item">Dashboard</div>
+    <div class="sidebar-item">Students</div>
+    <div class="sidebar-item">Report Cards</div>
+    <div class="sidebar-item">Courses</div>
+    <div class="sidebar-item active">Staff</div>
+    <div class="sidebar-item">Notifications</div>
+    <div class="sidebar-item">Settings</div>
+  </nav>
+
+  <!-- Main content -->
+  <main class="main">
+
+    <div class="back-btn">← Back to Staff</div>
+
+    <!-- ── Staff header ── -->
+    <div class="staff-header">
+      <div class="staff-identity">
+        <div class="avatar-lg">CL</div>
+        <div>
+          <div class="staff-name">Caitlyn Louw</div>
+          <div class="staff-email">caitlyn.louw@savinggrace.edu</div>
+          <div class="curricula-row">
+            <span class="curr-chip">CAPS</span>
+            <span class="curr-chip">IEB</span>
+            <span class="curr-chip">Cambridge</span>
+          </div>
+        </div>
+      </div>
+      <div class="stat-chips">
+        <div class="stat-chip" style="background:#eff6ff">
+          <div class="val" style="color:#1d4ed8">18</div>
+          <div class="lbl" style="color:#1d4ed8">Courses</div>
+        </div>
+        <div class="stat-chip" style="background:#f0fdf4">
+          <div class="val" style="color:#16a34a">142</div>
+          <div class="lbl" style="color:#16a34a">Modules</div>
+        </div>
+        <div class="stat-chip" style="background:#faf5ff">
+          <div class="val" style="color:#7c3aed">31</div>
+          <div class="lbl" style="color:#7c3aed">Quizzes</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Term status bar ── -->
+    <div class="term-bar">
+      <div>
+        <div class="term-label">Term 2 · Week 4 of 9</div>
+        <div class="ts-note">Click any count to filter courses below</div>
+      </div>
+      <div class="term-stats">
+        <button class="ts-btn behind active">5 Behind</button>
+        <button class="ts-btn ontrack">11 On Track</button>
+        <button class="ts-btn ahead">2 Ahead</button>
+      </div>
+    </div>
+
+    <!-- ── Two-column: missing / on track ── -->
+    <div class="section-grid">
+
+      <!-- Missing courses -->
+      <div class="card">
+        <div class="card-head">
+          <div class="dot" style="background:#ef4444"></div>
+          <div class="title" style="color:#dc2626">Missing Week 4 Content</div>
+          <div class="badge" style="background:#fee2e2;color:#dc2626">5</div>
+        </div>
+        <div class="course-row">
+          <div class="course-info">
+            <div class="course-title">CAPS Grade 10 Afrikaans HL</div>
+            <div class="course-sub">Languages · Grade 10</div>
+          </div>
+          <span class="course-badge" style="color:#dc2626">No content</span>
+          <span class="ext-icon">↗</span>
+        </div>
+        <div class="course-row">
+          <div class="course-info">
+            <div class="course-title">CAPS Grade 11 English HL</div>
+            <div class="course-sub">Languages · Grade 11</div>
+          </div>
+          <span class="course-badge" style="color:#dc2626">To Wk 3</span>
+          <span class="ext-icon">↗</span>
+        </div>
+        <div class="course-row">
+          <div class="course-info">
+            <div class="course-title">IEB Grade 12 English HL</div>
+            <div class="course-sub">Languages · Grade 12</div>
+          </div>
+          <span class="course-badge" style="color:#dc2626">To Wk 2</span>
+          <span class="ext-icon">↗</span>
+        </div>
+        <div class="course-row">
+          <div class="course-info">
+            <div class="course-title">Cambridge AS English Language</div>
+            <div class="course-sub">Cambridge · AS Level</div>
+          </div>
+          <span class="course-badge" style="color:#dc2626">To Wk 3</span>
+          <span class="ext-icon">↗</span>
+        </div>
+        <div class="course-row">
+          <div class="course-info">
+            <div class="course-title">CAPS Grade 9 Afrikaans FAL</div>
+            <div class="course-sub">Languages · Grade 9</div>
+          </div>
+          <span class="course-badge" style="color:#dc2626">No content</span>
+          <span class="ext-icon">↗</span>
+        </div>
+      </div>
+
+      <!-- On track / ahead -->
+      <div class="card">
+        <div class="card-head">
+          <div class="dot" style="background:#22c55e"></div>
+          <div class="title" style="color:#16a34a">On Track / Ahead</div>
+          <div class="badge" style="background:#dcfce7;color:#16a34a">13</div>
+        </div>
+        <div class="course-row">
+          <div class="course-info">
+            <div class="course-title">CAPS Grade 12 Consumer Studies</div>
+            <div class="course-sub">Consumer Studies · Grade 12</div>
+          </div>
+          <span class="course-badge" style="color:#2563eb">Ahead Wk 5–7</span>
+          <span class="ext-icon">↗</span>
+        </div>
+        <div class="course-row">
+          <div class="course-info">
+            <div class="course-title">CAPS Grade 11 Mathematics</div>
+            <div class="course-sub">Mathematics · Grade 11</div>
+          </div>
+          <span class="course-badge" style="color:#16a34a">Wk 4 ✓</span>
+          <span class="ext-icon">↗</span>
+        </div>
+        <div class="course-row">
+          <div class="course-info">
+            <div class="course-title">CAPS Grade 10 Life Sciences</div>
+            <div class="course-sub">Sciences · Grade 10</div>
+          </div>
+          <span class="course-badge" style="color:#16a34a">Wk 4 ✓</span>
+          <span class="ext-icon">↗</span>
+        </div>
+        <div class="course-row">
+          <div class="course-info">
+            <div class="course-title">IEB Grade 11 History</div>
+            <div class="course-sub">Humanities · Grade 11</div>
+          </div>
+          <span class="course-badge" style="color:#2563eb">Ahead Wk 5–8</span>
+          <span class="ext-icon">↗</span>
+        </div>
+        <div class="course-row">
+          <div class="course-info">
+            <div class="course-title">CAPS Grade 12 Physical Sciences</div>
+            <div class="course-sub">Sciences · Grade 12</div>
+          </div>
+          <span class="course-badge" style="color:#16a34a">Wk 4 ✓</span>
+          <span class="ext-icon">↗</span>
+        </div>
+        <div style="padding:8px 16px;font-size:10px;color:#94a3b8;border-top:1px solid #f8fafc">
+          + 8 more on track — see full table below
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── Full course table with week status ── -->
+    <div class="full-table-card">
+      <div class="full-table-head">
+        <p>All Courses <span style="font-size:11px;font-weight:500;color:#94a3b8;margin-left:6px">18 total</span></p>
+        <span>Term 2 · Week 4</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Course</th>
+            <th>Sub-Account</th>
+            <th class="right">Wk Status</th>
+            <th class="right">Term Progress</th>
+            <th class="right">Modules</th>
+            <th class="right">Quizzes</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+
+          <!-- Behind rows -->
+          <tr>
+            <td>
+              <div style="font-weight:600;color:#0f172a">CAPS Grade 10 Afrikaans HL</div>
+              <div style="font-size:10px;color:#94a3b8">Languages</div>
+            </td>
+            <td style="color:#64748b">Grade 10</td>
+            <td style="text-align:right"><span class="ws-pill behind">No content</span></td>
+            <td style="text-align:right">
+              <div class="week-bar-wrap" style="justify-content:flex-end">
+                <div class="week-seg" style="background:#fee2e2" title="Wk1: no content"></div>
+                <div class="week-seg" style="background:#fee2e2" title="Wk2: no content"></div>
+                <div class="week-seg" style="background:#fee2e2" title="Wk3: no content"></div>
+                <div class="week-seg" style="background:#fee2e2" title="Wk4: no content"></div>
+                <div class="week-seg" style="background:#e2e8f0" title="Wk5+"></div>
+                <div class="week-seg" style="background:#e2e8f0"></div>
+                <div class="week-seg" style="background:#e2e8f0"></div>
+                <div class="week-seg" style="background:#e2e8f0"></div>
+                <div class="week-seg" style="background:#e2e8f0"></div>
+              </div>
+            </td>
+            <td style="text-align:right;font-size:12px;font-weight:700;color:#94a3b8">0</td>
+            <td style="text-align:right;font-size:12px;font-weight:700;color:#94a3b8">0</td>
+            <td style="color:#cbd5e1;font-size:13px">↗</td>
+          </tr>
+
+          <tr>
+            <td>
+              <div style="font-weight:600;color:#0f172a">CAPS Grade 11 English HL</div>
+              <div style="font-size:10px;color:#94a3b8">Languages</div>
+            </td>
+            <td style="color:#64748b">Grade 11</td>
+            <td style="text-align:right"><span class="ws-pill behind">To Wk 3</span></td>
+            <td style="text-align:right">
+              <div class="week-bar-wrap" style="justify-content:flex-end">
+                <div class="week-seg" style="background:#bbf7d0"></div>
+                <div class="week-seg" style="background:#bbf7d0"></div>
+                <div class="week-seg" style="background:#bbf7d0"></div>
+                <div class="week-seg" style="background:#fecaca" title="Wk4: missing"></div>
+                <div class="week-seg" style="background:#e2e8f0"></div>
+                <div class="week-seg" style="background:#e2e8f0"></div>
+                <div class="week-seg" style="background:#e2e8f0"></div>
+                <div class="week-seg" style="background:#e2e8f0"></div>
+                <div class="week-seg" style="background:#e2e8f0"></div>
+              </div>
+            </td>
+            <td style="text-align:right;font-size:12px;font-weight:700;color:#0d9488">28</td>
+            <td style="text-align:right;font-size:12px;font-weight:700;color:#7c3aed">4</td>
+            <td style="color:#cbd5e1;font-size:13px">↗</td>
+          </tr>
+
+          <!-- On track rows -->
+          <tr>
+            <td>
+              <div style="font-weight:600;color:#0f172a">CAPS Grade 12 Consumer Studies</div>
+              <div style="font-size:10px;color:#94a3b8">Consumer Studies</div>
+            </td>
+            <td style="color:#64748b">Grade 12</td>
+            <td style="text-align:right"><span class="ws-pill ahead">Ahead Wk 5–7</span></td>
+            <td style="text-align:right">
+              <div class="week-bar-wrap" style="justify-content:flex-end">
+                <div class="week-seg" style="background:#bbf7d0"></div>
+                <div class="week-seg" style="background:#bbf7d0"></div>
+                <div class="week-seg" style="background:#bbf7d0"></div>
+                <div class="week-seg" style="background:#bbf7d0"></div>
+                <div class="week-seg" style="background:#bfdbfe" title="Wk5: has content"></div>
+                <div class="week-seg" style="background:#bfdbfe"></div>
+                <div class="week-seg" style="background:#bfdbfe"></div>
+                <div class="week-seg" style="background:#e2e8f0"></div>
+                <div class="week-seg" style="background:#e2e8f0"></div>
+              </div>
+            </td>
+            <td style="text-align:right;font-size:12px;font-weight:700;color:#0d9488">41</td>
+            <td style="text-align:right;font-size:12px;font-weight:700;color:#7c3aed">6</td>
+            <td style="color:#cbd5e1;font-size:13px">↗</td>
+          </tr>
+
+          <tr>
+            <td>
+              <div style="font-weight:600;color:#0f172a">CAPS Grade 11 Mathematics</div>
+              <div style="font-size:10px;color:#94a3b8">Mathematics</div>
+            </td>
+            <td style="color:#64748b">Grade 11</td>
+            <td style="text-align:right"><span class="ws-pill ontrack">Wk 4 ✓</span></td>
+            <td style="text-align:right">
+              <div class="week-bar-wrap" style="justify-content:flex-end">
+                <div class="week-seg" style="background:#bbf7d0"></div>
+                <div class="week-seg" style="background:#bbf7d0"></div>
+                <div class="week-seg" style="background:#bbf7d0"></div>
+                <div class="week-seg" style="background:#bbf7d0"></div>
+                <div class="week-seg" style="background:#e2e8f0"></div>
+                <div class="week-seg" style="background:#e2e8f0"></div>
+                <div class="week-seg" style="background:#e2e8f0"></div>
+                <div class="week-seg" style="background:#e2e8f0"></div>
+                <div class="week-seg" style="background:#e2e8f0"></div>
+              </div>
+            </td>
+            <td style="text-align:right;font-size:12px;font-weight:700;color:#0d9488">33</td>
+            <td style="text-align:right;font-size:12px;font-weight:700;color:#7c3aed">5</td>
+            <td style="color:#cbd5e1;font-size:13px">↗</td>
+          </tr>
+
+        </tbody>
+      </table>
+
+      <!-- Legend -->
+      <div class="legend">
+        <span><div class="legend-dot" style="background:#bbf7d0"></div> Has content</span>
+        <span><div class="legend-dot" style="background:#bfdbfe"></div> Ahead (future week)</span>
+        <span><div class="legend-dot" style="background:#fecaca"></div> Missing</span>
+        <span><div class="legend-dot" style="background:#e2e8f0"></div> Not yet / upcoming</span>
+        <span style="margin-left:auto;font-size:10px">Each segment = 1 week in Term 2</span>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+</body>
+</html>
