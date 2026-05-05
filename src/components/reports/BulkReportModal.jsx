@@ -6,7 +6,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Loader2, CheckCircle2, XCircle, AlertTriangle, Upload } from 'lucide-react';
+import { Loader2, CheckCircle2, XCircle, AlertTriangle, Upload, Sliders } from 'lucide-react';
+import GradingConfigDialog from './GradingConfigDialog';
 
 const YEARS = [2024, 2025, 2026, 2027];
 const GRADES = ['R', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
@@ -30,6 +31,7 @@ export default function BulkReportModal({ open, onClose }) {
 
   const [running, setRunning] = useState(false);
   const [results, setResults] = useState(null);
+  const [showGradingDialog, setShowGradingDialog] = useState(false);
 
   const { data: coursesData } = useQuery({
     queryKey: ['canvas-courses-live'],
@@ -207,10 +209,29 @@ export default function BulkReportModal({ open, onClose }) {
                   <SelectTrigger className="rounded-xl"><SelectValue placeholder="Select a course..." /></SelectTrigger>
                   <SelectContent>{courses.map(c => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}</SelectContent>
                 </Select>
+                {courseId && term && year && (
+                  <button
+                    type="button"
+                    onClick={() => setShowGradingDialog(true)}
+                    className="mt-2 inline-flex items-center gap-1.5 text-xs text-primary hover:underline"
+                  >
+                    <Sliders className="w-3.5 h-3.5" />
+                    Configure grading weights for this course
+                  </button>
+                )}
               </div>
               <TermYear term={term} setTerm={setTerm} year={year} setYear={setYear} />
-              <Note>Generates a PDF for every student with marks in the selected course for the chosen term.</Note>
+              <Note>Generates a PDF for every student with marks in the selected course. Use the grading config above to weight assignment groups instead of using Canvas's overall score.</Note>
               <RunRow disabled={!courseId || !term || !year} running={running} onCancel={handleClose} onRun={handleCanvas} />
+
+              <GradingConfigDialog
+                open={showGradingDialog}
+                onClose={() => setShowGradingDialog(false)}
+                courseId={courseId}
+                courseName={courses.find(c => c.id === courseId)?.title}
+                term={Number(term)}
+                year={Number(year)}
+              />
             </TabsContent>
 
             {/* CSV tab */}

@@ -75,13 +75,25 @@ router.post('/syncCanvasStudents', async (_req, res) => {
       upserted++;
     }
 
+    // Pre-pass: re-detect curriculum on existing canvas_sub_accounts rows (covers
+    // older rows that were tagged before detectCurriculum knew about abbreviations).
+    const { rows: allSubs } = await db.query('SELECT account_id, name FROM canvas_sub_accounts');
+    for (const s of allSubs) {
+      const curric = detectCurriculum(s.name);
+      const phase  = detectPhase(s.name);
+      await db.query('UPDATE canvas_sub_accounts SET curriculum=$1, phase=$2 WHERE account_id=$3', [curric, phase, s.account_id]);
+    }
+
     // Second pass: derive curriculum/phase from sub-account membership.
-    // For every sub-account that has curriculum/phase, list its students and tag them.
-    const { rows: subAccts } = await db.query(
-      `SELECT account_id, curriculum, phase FROM canvas_sub_accounts
-       WHERE curriculum IS NOT NULL OR phase IS NOT NULL
-       ORDER BY depth DESC NULLS LAST`
-    );
+    // Order: specific curricula (Cambridge, Special Needs, Remedial) tagged FIRST,
+    // CAPS last as the default. Within a curriculum, deepest sub-accounts first
+    // so phase-specific membership wins over generic.
+    const { rows: subAccts } = await db.query(`
+      SELECT account_id, curriculum, phase FROM canvas_sub_accounts
+      WHERE curriculum IS NOT NULL OR phase IS NOT NULL
+      ORDER BY (CASE WHEN curriculum = 'CAPS' THEN 1 ELSE 0 END),
+               depth DESC NULLS LAST
+    `);
     let tagged = 0;
     for (const sub of subAccts) {
       const subUsers = await fetchAll(
@@ -89,12 +101,18 @@ router.post('/syncCanvasStudents', async (_req, res) => {
         canvas.headers
       ).catch(() => []);
       for (const u of subUsers) {
+        // Specific curricula (Cambridge, Special Needs, Remedial) override an
+        // existing CAPS default. CAPS itself only fills in when nothing is set.
         const r = await db.query(`
           UPDATE students SET
-            curriculum = COALESCE(curriculum, $1),
-            phase      = COALESCE(phase, $2),
+            curriculum = CASE
+              WHEN students.curriculum IS NULL                                                       THEN $1::text
+              WHEN students.curriculum = 'CAPS' AND $1::text IS NOT NULL AND $1::text <> 'CAPS'      THEN $1::text
+              ELSE students.curriculum
+            END,
+            phase      = COALESCE(students.phase, $2::text),
             updated_at = NOW()
-          WHERE canvas_id = $3 AND (curriculum IS NULL OR phase IS NULL)
+          WHERE canvas_id = $3
         `, [sub.curriculum, sub.phase, String(u.id)]);
         if (r.rowCount > 0) tagged++;
       }
@@ -146,10 +164,32 @@ router.post('/getCanvasStudentCourses', async (req, res) => {
     const canvas = getCanvasCredentials();
     const { student_id } = req.body;
     if (!student_id) return res.status(400).json({ error: 'student_id required' });
-    const courses = await fetchAll(
+    const enrollments = await fetchAll(
       `${canvas.baseUrl}/users/${student_id}/enrollments?type[]=StudentEnrollment&state[]=active&per_page=100`,
       canvas.headers
     );
+    // Resolve course names: enrollments don't carry course_name, so fetch each unique course once.
+    const uniqueCourseIds = [...new Set(enrollments.map(e => e.course_id).filter(Boolean))];
+    const courseInfo = {};
+    await Promise.all(uniqueCourseIds.map(async (cid) => {
+      try {
+        const r = await fetch(`${canvas.baseUrl}/courses/${cid}`, { headers: canvas.headers });
+        if (r.ok) {
+          const c = await r.json();
+          courseInfo[cid] = { name: c.name || c.course_code, course_code: c.course_code };
+        }
+      } catch { /* ignore */ }
+    }));
+
+    const courses = enrollments.map(e => ({
+      course_id: e.course_id,
+      course_name: courseInfo[e.course_id]?.name || e.sis_course_id || `Course ${e.course_id}`,
+      course_code: courseInfo[e.course_id]?.course_code,
+      enrollment_state: e.enrollment_state,
+      score: e.grades?.current_score,
+      grade: e.grades?.current_grade,
+    }));
+
     res.json({ courses });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -507,6 +547,123 @@ router.post('/uploadReportToCanvasWithFolders', async (_req, res) => {
   res.status(501).json({ error: 'Canvas upload not yet implemented' });
 });
 
+// ── getCourseAssignmentGroups ────────────────────────────────────────────────
+// Body: { course_id }
+// Returns: { groups: [{ id, name, group_weight, assignments: [{ id, name, points_possible }] }] }
+router.post('/getCourseAssignmentGroups', async (req, res) => {
+  try {
+    const canvas = getCanvasCredentials();
+    const { course_id } = req.body;
+    if (!course_id) return res.status(400).json({ error: 'course_id required' });
+    const groups = await fetchAll(
+      `${canvas.baseUrl}/courses/${course_id}/assignment_groups?include[]=assignments&per_page=100`,
+      canvas.headers
+    );
+    res.json({
+      groups: groups.map(g => ({
+        id: String(g.id),
+        name: g.name,
+        group_weight: g.group_weight ?? 0,
+        position: g.position,
+        assignments: (g.assignments || []).map(a => ({
+          id: String(a.id),
+          name: a.name,
+          points_possible: a.points_possible,
+        })),
+      })),
+    });
+  } catch (err) {
+    console.error('[getCourseAssignmentGroups]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── getGradingConfig ─────────────────────────────────────────────────────────
+// Body: { course_id, term, year }
+router.post('/getGradingConfig', async (req, res) => {
+  try {
+    const { course_id, term, year } = req.body;
+    if (!course_id || !term || !year) return res.status(400).json({ error: 'course_id, term, year required' });
+    const { rows } = await db.query(
+      'SELECT * FROM course_grading_config WHERE course_id=$1 AND term=$2 AND year=$3 ORDER BY group_name',
+      [String(course_id), Number(term), Number(year)]
+    );
+    res.json({ config: rows });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── setGradingConfig ─────────────────────────────────────────────────────────
+// Body: { course_id, course_name?, term, year, groups: [{ group_id, group_name, weight, included }] }
+// Replaces the config for that course/period.
+router.post('/setGradingConfig', async (req, res) => {
+  try {
+    const { course_id, course_name, term, year, groups } = req.body;
+    if (!course_id || !term || !year || !Array.isArray(groups)) {
+      return res.status(400).json({ error: 'course_id, term, year, groups[] required' });
+    }
+    await db.query('DELETE FROM course_grading_config WHERE course_id=$1 AND term=$2 AND year=$3',
+      [String(course_id), Number(term), Number(year)]);
+    for (const g of groups) {
+      if (!g.group_id) continue;
+      await db.query(`
+        INSERT INTO course_grading_config (course_id, course_name, term, year, group_id, group_name, weight, included)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+      `, [String(course_id), course_name || null, Number(term), Number(year),
+          String(g.group_id), g.group_name || null, Number(g.weight) || 0, g.included !== false]);
+    }
+    res.json({ saved: groups.length });
+  } catch (err) {
+    console.error('[setGradingConfig]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── computeWeightedCourseScore (helper) ───────────────────────────────────────
+// For a given (course, student, period), pulls the student's per-group scores
+// and combines them per the saved grading config. Returns null if no config or no usable scores.
+async function computeWeightedCourseScore(canvas, courseId, studentId, term, year) {
+  const { rows: cfg } = await db.query(
+    'SELECT group_id, weight, included FROM course_grading_config WHERE course_id=$1 AND term=$2 AND year=$3',
+    [String(courseId), Number(term), Number(year)]
+  );
+  if (!cfg.length) return null;
+  const includedMap = new Map(cfg.filter(c => c.included).map(c => [String(c.group_id), Number(c.weight) || 0]));
+  if (!includedMap.size) return null;
+
+  // Canvas: GET /courses/:id/students/submissions?student_ids[]=... gives all submissions.
+  const submissions = await fetchAll(
+    `${canvas.baseUrl}/courses/${courseId}/students/submissions?student_ids[]=${studentId}&include[]=assignment&per_page=100`,
+    canvas.headers
+  ).catch(() => []);
+
+  // Aggregate per assignment_group: sum(score)/sum(points_possible) → percent.
+  const perGroup = new Map(); // group_id -> { earned, possible }
+  for (const s of submissions) {
+    const a = s.assignment;
+    if (!a || a.points_possible == null || s.score == null) continue;
+    const gid = String(a.assignment_group_id);
+    if (!includedMap.has(gid)) continue;
+    const cur = perGroup.get(gid) || { earned: 0, possible: 0 };
+    cur.earned   += Number(s.score);
+    cur.possible += Number(a.points_possible);
+    perGroup.set(gid, cur);
+  }
+  if (!perGroup.size) return null;
+
+  let weightedSum = 0, weightTotal = 0;
+  for (const [gid, { earned, possible }] of perGroup) {
+    if (!possible) continue;
+    const pct = (earned / possible) * 100;
+    const w = includedMap.get(gid) || 0;
+    weightedSum += pct * w;
+    weightTotal += w;
+  }
+  if (!weightTotal) return null;
+  return Math.round((weightedSum / weightTotal) * 100) / 100;
+}
+
 // ── syncMarksForTerm ──────────────────────────────────────────────────────────
 // Walks every Canvas course, pulls each enrollment's current_score, upserts into
 // subject_marks for the given term/year. This populates the bulk pipeline.
@@ -522,13 +679,19 @@ router.post('/syncMarksForTerm', async (req, res) => {
       canvas.headers
     );
 
-    let totalEnrollments = 0, totalSynced = 0;
+    let totalEnrollments = 0, totalSynced = 0, weightedCount = 0;
     for (const course of courses) {
       const courseId = String(course.id);
       const courseName = course.name || course.course_code || '';
       const curric = detectCurriculum(courseName);
       const phase  = detectPhase(courseName);
       const subjectName = courseName;
+
+      const { rows: cfgRows } = await db.query(
+        'SELECT 1 FROM course_grading_config WHERE course_id=$1 AND term=$2 AND year=$3 AND included=TRUE LIMIT 1',
+        [courseId, Number(term), Number(year)]
+      );
+      const hasConfig = cfgRows.length > 0;
 
       const enrollments = await fetchAll(
         `${canvas.baseUrl}/courses/${courseId}/enrollments?type[]=StudentEnrollment&state[]=active&per_page=100`,
@@ -537,18 +700,27 @@ router.post('/syncMarksForTerm', async (req, res) => {
 
       for (const en of enrollments) {
         totalEnrollments++;
-        const score = en.grades?.current_score;
+        let score = null;
+        let source = 'canvas_current_score';
+        if (hasConfig) {
+          score = await computeWeightedCourseScore(canvas, courseId, en.user_id, term, year);
+          if (score != null) source = 'weighted_config';
+          else score = en.grades?.current_score;
+        } else {
+          score = en.grades?.current_score;
+        }
         if (score == null) continue;
         await db.query(`
           INSERT INTO subject_marks (student_id, student_name, course_id, subject_name, curriculum, phase, year, term, score, canvas_score_source)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'canvas_current_score')
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
           ON CONFLICT DO NOTHING
-        `, [String(en.user_id), en.user?.name || null, courseId, subjectName, curric, phase, Number(year), Number(term), Number(score)]);
+        `, [String(en.user_id), en.user?.name || null, courseId, subjectName, curric, phase, Number(year), Number(term), Number(score), source]);
         totalSynced++;
+        if (source === 'weighted_config') weightedCount++;
       }
     }
 
-    res.json({ courses: courses.length, enrollments: totalEnrollments, synced: totalSynced });
+    res.json({ courses: courses.length, enrollments: totalEnrollments, synced: totalSynced, weighted: weightedCount });
   } catch (err) {
     console.error('[syncMarksForTerm]', err);
     res.status(500).json({ error: err.message });

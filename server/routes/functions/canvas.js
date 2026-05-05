@@ -215,10 +215,13 @@ export function detectPhase(name) {
 
 export function detectCurriculum(name) {
   const n = (name || '').toLowerCase();
-  if (n.includes('special needs caps')) return 'Special Needs CAPS';
-  if (n.includes('special needs'))      return 'Special Needs';
-  if (n.includes('remedial'))           return 'Remedial';
-  if (n.includes('cambridge'))          return 'Cambridge';
+  // Match SGEG sub-account abbreviations: SNC = Special Needs CAPS, REM = Remedial, CAM = Cambridge.
+  // Word-boundary check to avoid false positives like "remembered" → Remedial.
+  const has = (re) => re.test(n);
+  if (has(/\bspecial needs caps\b/) || has(/\b-\s*snc\b/) || has(/\bsnc\s*-\b/) || /\bsnc\b/.test(n)) return 'Special Needs CAPS';
+  if (has(/\bspecial needs\b/))                                                                       return 'Special Needs';
+  if (has(/\bremedial\b/) || /\b-\s*rem\b/.test(n) || /\brem\s*-\b/.test(n))                          return 'Remedial';
+  if (has(/\bcambridge\b/) || /\b-\s*cam\b/.test(n) || /\bcam\s*-\b/.test(n))                         return 'Cambridge';
   return 'CAPS';
 }
 
